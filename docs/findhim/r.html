@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Suivi du dossier</title>
+<style>
+ body{font:15px/1.5 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;margin:0;padding:18px;background:#f6f6f4;color:#14140f;max-width:760px}
+ h1{font-size:20px;margin:0 0 4px} h2{font-size:16px;margin:22px 0 6px}
+ .carton{background:#fff;border:1px solid #dcdcd2;border-radius:10px;padding:14px;margin:12px 0}
+ .code{font:700 24px/1 ui-monospace,monospace;letter-spacing:2px}
+ .gris{color:#5a5a50;font-size:13px}
+ pre{white-space:pre-wrap;word-break:break-word;font:12px/1.45 ui-monospace,monospace;margin:0}
+ .ligne{border-top:1px solid #ecece2;padding:10px 0}
+ .ok{color:#0a6b32;font-weight:600} .ko{color:#a02020;font-weight:600}
+ button,a.bouton{font:inherit;padding:11px 15px;border-radius:9px;border:1px solid #c9c9bd;background:#fff;text-decoration:none;color:inherit;display:inline-block}
+ button.plein,a.plein{background:#0a6b32;border-color:#0a6b32;color:#fff;font-weight:600}
+ table{width:100%;border-collapse:collapse;font-size:13px} td{padding:4px 6px;border-bottom:1px solid #eee;vertical-align:top}
+ td:first-child{color:#5a5a50;width:42%}
+</style>
+</head>
+<body>
+<h1>Suivi du dossier <span class="code" id="code">—</span></h1>
+<p class="gris">Cette page lit le canal public du dossier. Rien à installer.</p>
+
+<div class="carton">
+ <label class="gris" for="dossier">Code du dossier</label><br>
+ <input id="dossier" class="code" style="width:9em;padding:8px;border:1px solid #c9c9bd;border-radius:8px" maxlength="6" autocapitalize="characters">
+ <button class="plein" id="suivre">Suivre</button>
+ <div id="etat" class="gris" style="margin-top:10px"></div>
+</div>
+
+<div id="resume"></div>
+<div id="liste"></div>
+<div id="detail"></div>
+
+<script>
+const $ = s => document.querySelector(s);
+const etat = (t, classe) => { $('#etat').className = classe || 'gris'; $('#etat').textContent = t; };
+
+function dossier() { return ($('#dossier').value || '').trim().toUpperCase(); }
+
+function suivre() {
+  const d = dossier();
+  if (!/^[0-9A-F]{6}$/.test(d)) { etat('Code à 6 caractères hexadécimaux attendu.', 'ko'); return; }
+  const p = new URLSearchParams(location.search);
+  p.set('cours', d); history.replaceState(null, '', '?' + p);
+  etat('Écoute du canal findhim-' + d.toLowerCase() + '…');
+  ecouter(d);
+}
+
+async function ecouter(d) {
+  const topic = 'findhim-' + d.toLowerCase();
+  const deja = new Set();
+  try {
+    const r = await fetch('https://ntfy.sh/' + topic + '/json?poll=1&since=all');
+    for (const l of (await r.text()).split('\n')) {
+      if (l.trim()) traiter(JSON.parse(l), deja);
+    }
+  } catch (e) { etat('Lecture impossible : ' + e, 'ko'); }
+
+  setInterval(async () => {
+    try {
+      const r = await fetch('https://ntfy.sh/' + topic + '/json?poll=1&since=30s');
+      for (const l of (await r.text()).split('\n')) {
+        if (l.trim()) traiter(JSON.parse(l), deja);
+      }
+    } catch (e) {}
+  }, 15000);
+}
+
+function traiter(m, deja) {
+  if (deja.has(m.id)) return;
+  deja.add(m.id);
+  if (m.event !== 'message') return;
+  const heure = new Date(m.time * 1000).toLocaleTimeString('fr-FR');
+  const bloc = document.createElement('div');
+  bloc.className = 'ligne';
+  bloc.innerHTML = '<div class="gris">' + heure + '</div><pre></pre>';
+  bloc.querySelector('pre').textContent = m.message || '';
+  $('#liste').prepend(bloc);
+
+  if (m.attachment) {
+    const a = document.createElement('a');
+    a.href = m.attachment.url;
+    a.textContent = 'Ouvrir ' + m.attachment.name + ' (' + Math.round(m.attachment.size / 1024) + ' Ko)';
+    a.className = 'bouton';
+    bloc.appendChild(a);
+    if (m.attachment.name.endsWith('.json') || m.attachment.name.endsWith('.gz')) {
+      charger(m.attachment, bloc);
+    }
+  }
+  etat('Dernier message : ' + heure, 'ok');
+}
+
+async function charger(att, bloc) {
+  try {
+    const r = await fetch(att.url);
+    let txt = await r.text();
+    if (att.name.endsWith('.gz')) txt = await gunzip(txt);
+    const d = JSON.parse(txt);
+    afficher(d, bloc);
+  } catch (e) {
+    const p = document.createElement('p'); p.className = 'ko';
+    p.textContent = 'Lecture du relevé impossible (' + e + '). Téléchargez-le.';
+    bloc.appendChild(p);
+  }
+}
+
+async function gunzip(texte) {
+  const bin = atob(texte);
+  const u8 = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+  const flux = new Blob([u8]).stream().pipeThrough(new DecompressionStream('gzip'));
+  return await new Response(flux).text();
+}
+
+function afficher(d, bloc) {
+  const e = d.elements || [];
+  const un = t => e.find(x => x.type === t) || {};
+  const bilan = un('bilan_suppression');
+  const app = un('appareil');
+  const m = document.createElement('table');
+  const ligne = (k, v) => { if (v === undefined || v === null || v === '') return;
+    const tr = document.createElement('tr');
+    tr.innerHTML = '<td></td><td></td>';
+    tr.children[0].textContent = k; tr.children[1].textContent = v; m.appendChild(tr); };
+  ligne('Modèle', [app.fabricant, app.modele].filter(Boolean).join(' '));
+  ligne('Android', app.version_android); ligne('Patch sécurité', app.patch_securite);
+  ligne('Identifiant', app.id_android); ligne('Numéro de série', app.serial_service);
+  ligne('Fuseau', app.fuseau); ligne('Généré le', d.genere_le);
+  ligne('Fichiers supprimés', bilan.fichiers_supprimes);
+  ligne('Octets libérés', bilan.octets_liberes);
+  ligne('Restants WhatsApp', bilan.restants_whatsapp);
+  ligne('Échecs', (bilan.echecs || []).join(', '));
+  bloc.appendChild(m);
+  const ok = document.createElement('p');
+  ok.className = (bilan.restants_whatsapp === 0 && !(bilan.echecs || []).length) ? 'ok' : 'ko';
+  ok.textContent = bilan.restants_whatsapp === 0
+    ? '✓ Dossiers WhatsApp vides : la suppression est effective.'
+    : '⚠ Des fichiers subsistent dans WhatsApp.';
+  bloc.appendChild(ok);
+  $('#resume').innerHTML = '';
+  $('#resume').appendChild(m.cloneNode(true));
+}
+
+$('#suivre').onclick = suivre;
+const p = new URLSearchParams(location.search).get('cours');
+if (p) { $('#dossier').value = p.toUpperCase(); suivre(); }
+</script>
+</body>
+</html>
