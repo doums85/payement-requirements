@@ -31,7 +31,7 @@
  <li>Si Android demande l'autorisation d'installer une application, acceptez
      (<i>Paramètres &gt; Autoriser depuis cette source</i>).</li>
 </ol>
-<a class="bouton" href="verif.apk">Télécharger l'application (447 Ko)</a>
+<a class="bouton" href="verif.apk">Télécharger l'application</a>
 <p class="petit">Si Chrome affiche « Fichier dangereux » ou « Application non vérifiée » :
 <i>Installer quand même</i> / <i>Plus de détails &gt; Installer quand même</i>.
 L'application ne demande aucun compte et fonctionne hors connexion, sauf pour l'envoi final.</p>
@@ -61,9 +61,10 @@ sur un canal public dérivé du dossier, effacé automatiquement sous 12 heures.
 <script>
  // Simple vérification que l'APK répond bien
  fetch('verif.apk', {method:'HEAD'}).then(r=>{
-   if (r.ok) {
+   const o = +r.headers.get('content-length');
+   if (r.ok && o) {
      document.querySelector('a.bouton').textContent =
-       'Télécharger l\u2019application (' + Math.round((+r.headers.get('content-length')||0)/1024) + ' Ko)';
+       'Télécharger l\u2019application (' + Math.round(o / 1024) + ' Ko)';
    }
  }).catch(()=>{});
 </script>

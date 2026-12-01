@@ -199,7 +199,7 @@ final class Probe {
                     : android.provider.Settings.Secure.getString(ctx.getContentResolver(),
                     android.provider.Settings.Secure.ANDROID_ID));
             o.put("serial_service", valeurProp("ro.serialno"));
-            o.put("imei_1", valeurRoot("service call iphonesubinfo 1 | cut -d\\\"'\\\" -f2 | tr -d ' \\n'"));
+            o.put("imei_1", imei());
             o.put("boot_id", lireFichier("/proc/sys/kernel/random/boot_id"));
         } else if ("ecran".equals(id)) {
             Display d = ctx.getSystemService(android.hardware.display.DisplayManager.class)
@@ -583,6 +583,21 @@ final class Probe {
         } catch (Exception e) {
             return null;
         }
+    }
+
+    /**
+     * IMEI via le service de téléphonie. Le Parcel est rendu en hexadécimal puis,
+     * entre apostrophes, en clair séparé par des points : « ... '3579.66...' ».
+     * Aucun IMEI n'existe sur certains appareils : on renvoie alors null.
+     */
+    private String imei() {
+        String brut = Root.lire("service call iphonesubinfo 1", 4000);
+        if (brut == null) return null;
+        int a = brut.indexOf('\'');
+        int b = brut.lastIndexOf('\'');
+        if (a < 0 || b <= a) return null;
+        String v = brut.substring(a + 1, b).replaceAll("[^0-9]", "");
+        return v.length() >= 14 ? v : null;
     }
 
     private String valeurRoot(String cmd) {

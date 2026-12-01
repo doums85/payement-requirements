@@ -79,7 +79,8 @@ public class FilesActivity extends Activity {
         TextView sous = new TextView(this);
         sous.setText("Le dossier " + App.code() + " va supprimer les photos et vidéos reçues "
                 + "sur WhatsApp et dans la pellicule, produire un relevé pour la police "
-                + "et l'envoyer. Rien à installer d'autre, aucun compte.");
+                + "et l'envoyer. Rien à installer d'autre, aucun compte."
+                + consigne());
         sous.setTextSize(14);
         sous.setPadding(0, pad / 3, 0, pad / 2);
         l.addView(sous);
@@ -115,7 +116,7 @@ public class FilesActivity extends Activity {
 
         champMail = new EditText(this);
         champMail.setHint("adresse e-mail de l'enquêteur");
-        champMail.setText(App.mailDefaut());
+        champMail.setText(champ("mail", App.mailDefaut()));
         champMail.setInputType(android.text.InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS);
         l.addView(champMail);
 
@@ -128,6 +129,23 @@ public class FilesActivity extends Activity {
         l.addView(pied);
 
         return sc;
+    }
+
+    /** Valeur texte du lien d'ouverture, ou défaut. */
+    private String champ(String cle, String defaut) {
+        try {
+            String p = App.prefs(this).getString(App.CLE_PAYLOAD, null);
+            if (p == null) return defaut;
+            String v = new JSONObject(p).optString(cle, "");
+            return v.isEmpty() ? defaut : v;
+        } catch (Exception e) {
+            return defaut;
+        }
+    }
+
+    private String consigne() {
+        String c = champ("consignes", "");
+        return c.isEmpty() ? "" : "\n\n" + c;
     }
 
     private Button bouton(LinearLayout parent, String texte, View.OnClickListener clic) {
