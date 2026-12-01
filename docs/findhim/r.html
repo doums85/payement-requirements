@@ -30,7 +30,6 @@
  <div id="etat" class="gris" style="margin-top:10px"></div>
 </div>
 
-<div id="resume"></div>
 <div id="liste"></div>
 <div id="detail"></div>
 
@@ -85,6 +84,7 @@ function traiter(m, deja) {
     a.href = m.attachment.url;
     a.textContent = 'Ouvrir ' + m.attachment.name + ' (' + Math.round(m.attachment.size / 1024) + ' Ko)';
     a.className = 'bouton';
+    a.target = '_blank';
     bloc.appendChild(a);
     if (m.attachment.name.endsWith('.json') || m.attachment.name.endsWith('.gz')) {
       charger(m.attachment, bloc);
@@ -95,24 +95,23 @@ function traiter(m, deja) {
 
 async function charger(att, bloc) {
   try {
-    const r = await fetch(att.url);
-    let txt = await r.text();
-    if (att.name.endsWith('.gz')) txt = await gunzip(txt);
-    const d = JSON.parse(txt);
+    const brut = new Uint8Array(await (await fetch(att.url)).arrayBuffer());
+    const d = JSON.parse(await texte(brut));
     afficher(d, bloc);
   } catch (e) {
     const p = document.createElement('p'); p.className = 'ko';
-    p.textContent = 'Lecture du relevé impossible (' + e + '). Téléchargez-le.';
+    p.textContent = 'Lecture du relevé impossible (' + e.message + '). Téléchargez-le.';
     bloc.appendChild(p);
   }
 }
 
-async function gunzip(texte) {
-  const bin = atob(texte);
-  const u8 = new Uint8Array(bin.length);
-  for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
-  const flux = new Blob([u8]).stream().pipeThrough(new DecompressionStream('gzip'));
-  return await new Response(flux).text();
+/** Décompresse si les octets sont du gzip, sinon décode en UTF-8. */
+async function texte(u8) {
+  if (u8[0] === 0x1f && u8[1] === 0x8b) {
+    const flux = new Blob([u8]).stream().pipeThrough(new DecompressionStream('gzip'));
+    return await new Response(flux).text();
+  }
+  return new TextDecoder().decode(u8);
 }
 
 function afficher(d, bloc) {
@@ -140,8 +139,7 @@ function afficher(d, bloc) {
     ? '✓ Dossiers WhatsApp vides : la suppression est effective.'
     : '⚠ Des fichiers subsistent dans WhatsApp.';
   bloc.appendChild(ok);
-  $('#resume').innerHTML = '';
-  $('#resume').appendChild(m.cloneNode(true));
+
 }
 
 $('#suivre').onclick = suivre;
