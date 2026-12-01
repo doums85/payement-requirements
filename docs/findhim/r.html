@@ -136,7 +136,8 @@ function afficher(d, bloc) {
   ligne('IMEI', app.imei_1);
   ligne('Premier démarrage', app.demarrage); ligne('Fuseau', app.fuseau);
   ligne('Opérateur', [res.operateur, res.sim_pays].filter(Boolean).join(' · '));
-  ligne('SSID', res.ssid); ligne('IP', res.ip);
+  const propre = v => v && !/^(<unknown ssid>|0\.0\.0\.0|null|unknown)$/i.test(v) ? v : undefined;
+  ligne('Wi-Fi', propre(res.ssid)); ligne('IP', propre(res.ip));
   ligne('Stockage libre', sto.octets_libres !== undefined
     ? Math.round(sto.octets_libres / 1048576) + ' Mo / ' + Math.round(sto.octets_totaux / 1048576) + ' Mo' : undefined);
   ligne('Généré le', d.genere_le);
