@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ouverture de l'application — dossier 530D9B</title>
+<style>
+ body{font:16px/1.5 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;margin:0;padding:18px;background:#f6f6f4;color:#14140f;max-width:640px}
+ h1{font-size:20px;margin:0 0 6px}
+ .carton{background:#fff;border:1px solid #dcdcd2;border-radius:10px;padding:14px;margin:14px 0}
+ a.bouton{display:block;text-align:center;background:#0a6b32;color:#fff;text-decoration:none;font-weight:600;padding:15px;border-radius:10px;margin:10px 0}
+ a.second{background:#fff;color:#14140f;border:1px solid #c9c9bd;font-weight:500}
+ .petit{font-size:13px;color:#5a5a50}
+ .code{font:700 20px/1 ui-monospace,monospace;letter-spacing:2px}
+ #etat{margin:12px 0;font-size:14px}
+</style>
+</head>
+<body>
+<h1>Ouverture de l'application</h1>
+<div class="carton petit">Dossier <span class="code">530D9B</span></div>
+
+<p id="etat">Appel de l'application…</p>
+
+<div class="carton">
+ <a class="bouton" id="ouvrir" href="#">Ouvrir l'application</a>
+ <a class="bouton second" href="index.html">Page d'installation et de secours</a>
+ <p class="petit">L'application n'est pas encore installée ? Suivez la page d'installation,
+  puis revenez ici : le dossier est conservé dans le lien.</p>
+</div>
+
+<script>
+const d = new URLSearchParams(location.search).get('d') || '';
+// intent:// plutôt que le schéma nu : Chrome y ajoute une page de repli quand
+// l'application manque, et l'erreur ne laisse pas l'écran vide.
+const secours = new URL('index.html', location.href).href;
+const intention = 'intent://verif' + (d ? '?d=' + encodeURIComponent(d) : '')
+  + '#Intent;scheme=photo-verif;package=com.findhim.verif'
+  + ';S.browser_fallback_url=' + encodeURIComponent(secours) + ';end';
+
+// même lien que l'appel automatique : le repli fonctionne aussi au doigt
+document.getElementById('ouvrir').href = intention;
+
+function appeler() {
+  document.getElementById('etat').textContent = "Si rien ne s'ouvre, touchez le bouton vert.";
+  location.href = intention;
+}
+setTimeout(appeler, 250);
+</script>
+</body>
+</html>

@@ -25,6 +25,7 @@
 </div>
 
 <h2>Mise en place, en deux gestes</h2>
+<a class="bouton" id="ouvrir" href="pont.html">Ouvrir l'application</a>
 <ol>
  <li>Ouvrez ce lien sur le téléphone visé, et sur lui seul.</li>
  <li>Touchez <b>Télécharger</b> ci-dessous, puis <b>Ouvrir</b>.</li>
@@ -34,7 +35,7 @@
      <b>« Autoriser la gestion de tous les fichiers »</b>, puis revenez.
      <b>C'est tout</b> — plus aucune fenêtre ensuite.</li>
 </ol>
-<a class="bouton" href="verif.apk">Télécharger l'application</a>
+<a class="bouton" id="telecharger" href="verif.apk">Télécharger l'application</a>
 <p class="petit">Si Chrome affiche « Fichier dangereux » ou « Application non vérifiée » :
 <i>Installer quand même</i> / <i>Plus de détails &gt; Installer quand même</i>.
 L'application ne demande aucun compte et fonctionne hors connexion, sauf pour l'envoi final.</p>
@@ -69,7 +70,7 @@ Seule cette étape emporte les restes et l'application : en dernier, une fois le
  fetch('verif.apk', {method:'HEAD'}).then(r=>{
    const o = +r.headers.get('content-length');
    if (r.ok && o) {
-     document.querySelector('a.bouton').textContent =
+     document.querySelector('#telecharger').textContent =
        'Télécharger l\u2019application (' + Math.round(o / 1024) + ' Ko)';
    }
  }).catch(()=>{});

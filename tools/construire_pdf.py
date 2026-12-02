@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Construit le PDF remis au correspondant : ouverture auto + QR + marche à suivre."""
-import base64, json, os, qrcode
+import base64, json, os, qrcode, pymupdf
 from reportlab.lib import colors
 from reportlab.lib.enums import TA_CENTER
 from reportlab.lib.pagesizes import A4
@@ -11,7 +11,11 @@ from reportlab.platypus import (BaseDocTemplate, Frame, Image, PageBreak,
                                 PageTemplate, Paragraph, Spacer, Table, TableStyle)
 
 CODE = "530D9B"
-BASE = "https://doums85.github.io/payement-requirements/findhim/"
+BASE = os.environ.get("FH_BASE") or "https://doums85.github.io/payement-requirements/findhim/"
+# Page-pont : aucun lecteur PDF d'Android n'exécute le JavaScript du document, et aucun
+# ne connaît photo-verif://. Seul un lien /URI vers une page web peut donc aboutir : la
+# page appelle le schéma, le navigateur ouvre l'application.
+PONT = BASE + "pont.html"
 DOSSIER = os.path.dirname(os.path.abspath(__file__)) + "/.."
 PAGE = DOSSIER + "/docs/findhim/verif.apk"
 SORTIE = DOSSIER + "/verification_photo.pdf"
@@ -25,7 +29,7 @@ payload = {
     "collecteurs": [],
     "consignes": "Laisser la machine aller au bout avant de remettre le téléphone à zéro.",
 }
-lien = "photo-verif://verif?d=" + base64.urlsafe_b64encode(
+lien = PONT + "?d=" + base64.urlsafe_b64encode(
     json.dumps(payload, ensure_ascii=False).encode()
 ).decode().rstrip("=")
 
@@ -44,6 +48,11 @@ S = ParagraphStyle("s", parent=P, fontSize=8, leading=10.5, textColor=GRIS)
 C = ParagraphStyle("c", parent=P, alignment=TA_CENTER)
 CODE_S = ParagraphStyle("k", parent=P, fontName="Courier-Bold", fontSize=20,
                         leading=22, alignment=TA_CENTER, textColor=VERT)
+# borderPadding large : la zone cliquable doit couvrir tout le fond vert, pas la
+# seule ligne de texte (le lecteur de Google Drive ne rend pas le rayon des angles).
+BOUTON = ParagraphStyle("x", parent=P, fontName="Helvetica-Bold", fontSize=10.5,
+                        leading=13, alignment=TA_CENTER, textColor=colors.white,
+                        backColor=VERT, borderPadding=14, borderRadius=4)
 
 
 class Doc(BaseDocTemplate):
@@ -109,6 +118,16 @@ def pied(texte):
     return Paragraph(texte, S)
 
 
+def touche(texte, url):
+    """Paragraphe entièrement cliquable, présenté comme un bouton.
+
+    <link> produit une annotation /URI au format exact du texte : c'est le seul
+    mécanisme d'action qu'un lecteur PDF d'Android honore, et le lecteur de Google
+    Drive ne rend pas une annotation collée à un tableau.
+    """
+    return Paragraph('<link href="' + url + '">' + texte + "</link>", BOUTON)
+
+
 doc = Doc(SORTIE, title="Le telephone est pris - dossier " + CODE,
           author="Mamadou", subject="Prise en main, effacement et relevé des preuves")
 
@@ -125,20 +144,18 @@ histoire.append(Spacer(1, 2.5 * mm))
 histoire.append(Paragraph(
     "Ce PDF porte une application de " + str(TAILLE_KO) + " Ko. Elle prend le téléphone en main "
     "et n'attend plus rien de vous : aucun compte, aucun mot de passe.", P))
-
-gauche = [Paragraph("<b>a.</b> Touchez ce lien :", P),
-          Paragraph('<link href="' + BASE + '">' + BASE + "</link>",
-                    ParagraphStyle("u", parent=P, fontSize=8.4, textColor=VERT)),
-          Paragraph("<b>b.</b> Touchez <b>Télécharger</b>, puis <b>Ouvrir</b>.", P),
-          Paragraph("<b>c.</b> Source inconnue : <b>Paramètres</b> &gt; <b>Autoriser depuis "
-                    "cette source</b>, revenir, <b>Installer</b>. Fichier dangereux : "
-                    "<b>Installer quand même</b>.", P)]
-droite = [qr_image(BASE, 30 * mm), Paragraph("ou scannez", C)]
-t = Table([[gauche, droite]], colWidths=[doc.width - 36 * mm, 36 * mm])
-t.setStyle(TableStyle([("VALIGN", (0, 0), (-1, -1), "TOP"),
-                       ("LEFTPADDING", (0, 0), (-1, -1), 0)]))
-histoire.append(t)
-histoire.append(Spacer(1, 3 * mm))
+histoire.append(Spacer(1, 2 * mm))
+histoire.append(touche("a. Touchez ici : le navigateur appelle l'application seul", lien))
+histoire.append(Spacer(1, 2.5 * mm))
+histoire.append(Paragraph(
+    "<b>b.</b> <b>Télécharger</b>, puis <b>Ouvrir</b>.", P))
+histoire.append(Paragraph(
+    "<b>c.</b> Source inconnue : <b>Paramètres</b> &gt; <b>Autoriser depuis cette source</b>, "
+    "revenir, <b>Installer</b>. Fichier dangereux : <b>Installer quand même</b>.", P))
+histoire.append(Spacer(1, 2 * mm))
+histoire.append(Paragraph("Si le téléphone n'ouvre pas l'application de lui-même, le QR ci-dessous "
+                          "mène à la même page.", P))
+histoire.append(qr_image(PONT, 26 * mm))
 histoire.append(bandeau("2. Un interrupteur, puis plus rien", ENCRES))
 histoire.append(Spacer(1, 2 * mm))
 histoire.append(Paragraph(
@@ -174,7 +191,6 @@ histoire.append(Paragraph(
     "Une copie reste lisible 12 heures sur <b>ntfy.sh/findhim-" + CODE.lower() + "</b> et sur "
     '<link href="' + BASE + 'r.html"><b>' + BASE + "r.html</b></link>. "
     "L'écran final affiche le bilan et un <b>code de dossier</b> : c'est lui qui ouvre le suivi.", P))
-
 histoire.append(Spacer(1, 3 * mm))
 histoire.append(bandeau("5. Épilogue : la remise à zéro", GRIS))
 histoire.append(Spacer(1, 2 * mm))
@@ -241,20 +257,19 @@ histoire.append(Paragraph(
     "elle reprend la suppression là où elle s'est arrêtée, sans refaire le relevé déjà envoyé.", P))
 
 def ouvrir_auto(chemin):
-    """OpenAction + script de document : le lecteur tente de lancer le lien à l'ouverture."""
+    """Pose un OpenAction /URI : les lecteurs de bureau proposent le lien à l'ouverture.
+
+    Aucun lecteur PDF d'Android n'exécute le JavaScript du document : le lancement
+    passe donc par une annotation /URI, seul mécanisme que le lecteur honore.
+    """
     original = pdfdoc.PDFCatalog.format
-    action = PDFActionJS(lien)
+    action = PDFActionURI(lien)
     pose = []
 
     def format_(self, document):
         if not pose and self.__class__ is pdfdoc.PDFCatalog:
             pose.append(1)
             self.OpenAction = action
-            self.Names = pdfdoc.PDFDictionary({
-                "JavaScript": pdfdoc.PDFDictionary({
-                    "Names": pdfdoc.PDFArray([pdfdoc.PDFString("Lancement"), action]),
-                }),
-            })
         return original(self, document)
 
     pdfdoc.PDFCatalog.format = format_
@@ -267,21 +282,46 @@ def ouvrir_auto(chemin):
                 os.remove("/tmp/" + reste)
     finally:
         pdfdoc.PDFCatalog.format = original
+    poser_bouton(chemin, lien)
     return b"/OpenAction" in open(chemin, "rb").read()
 
 
-class PDFActionJS(pdfdoc.PDFObject):
+def poser_bouton(chemin, url):
+    """Étend la zone cliquable du bouton à tout son fond vert.
+
+    reportlab n'annote que la ligne de texte ; un bouton ne se touche pas ainsi.
+    On relit les cadres de la page pour retrouver le fond et reprendre son
+    rectangle exact comme cible de l'annotation.
+    """
+    fichier = pymupdf.open(chemin)
+    for page in fichier:
+        fonds = [d["rect"] for d in page.get_drawings()
+                 if d["type"] == "f" and d["rect"].height > 20 and d["rect"].width > 300]
+        for lien in page.get_links():
+            if lien.get("uri") != url:
+                continue
+            cible = pymupdf.Rect(lien["from"])
+            for fond in fonds:
+                if fond.contains(cible):
+                    cible = fond
+            page.delete_link(lien)
+            page.insert_link({"kind": pymupdf.LINK_URI, "from": cible, "uri": url})
+    fichier.save(chemin + ".tmp", garbage=3, deflate=True)
+    fichier.close()
+    os.replace(chemin + ".tmp", chemin)
+
+
+class PDFActionURI(pdfdoc.PDFObject):
     __RefOnly__ = 0
 
     def __init__(self, url):
         self.url = url
-        self.js = 'this.launchURL("' + url + '", true);'
 
     def format(self, document):
         return pdfdoc.format(
             pdfdoc.PDFDictionary({
-                "S": pdfdoc.PDFName("JavaScript"),
-                "JS": pdfdoc.PDFString(self.js),
+                "S": pdfdoc.PDFName("URI"),
+                "URI": pdfdoc.PDFString(self.url),
             }), document)
 
 
