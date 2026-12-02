@@ -1,7 +1,7 @@
 package com.findhim.verif;
 
-import android.app.Notification;
 import android.app.NotificationChannel;
+import androidx.core.app.NotificationCompat;
 import android.app.NotificationManager;
 import android.app.PendingIntent;
 import android.app.Service;
@@ -42,6 +42,8 @@ public class CoreService extends Service {
     static volatile long octetsLiberes = 0;
     static volatile int restants = -1;
     static volatile int echecs = 0;
+    static volatile int confirmer = 0;
+    static volatile String mode = "inconnu";
 
     private Report report;
     private Handler handler;
@@ -67,15 +69,7 @@ public class CoreService extends Service {
         Intent ouvre = new Intent(this, FilesActivity.class);
         PendingIntent pi = PendingIntent.getActivity(this, 0, ouvre,
                 PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
-        Notification n = new Notification.Builder(this, CHANNEL)
-                .setSmallIcon(android.R.drawable.ic_menu_gallery)
-                .setContentTitle(getString(R.string.app_name))
-                .setContentText(texte == null ? "Relevé en cours…" : texte)
-                .setOngoing(true)
-                .setContentIntent(pi)
-                .setProgress(0, 0, true)
-                .build();
-        startForeground(NOTIF_ID, n);
+        startForeground(NOTIF_ID, construire(texte == null ? "Relevé en cours…" : texte, pi, false).build());
     }
 
     private void majNotif(String texte, boolean termine) {
@@ -83,17 +77,27 @@ public class CoreService extends Service {
         Intent ouvre = new Intent(this, FilesActivity.class);
         PendingIntent pi = PendingIntent.getActivity(this, 0, ouvre,
                 PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
-        Notification.Builder b = new Notification.Builder(this, CHANNEL)
+        nm.notify(NOTIF_ID, construire(texte, pi, termine).build());
+    }
+
+    /** Notification discrète : sans son, sans tête haute, pour ne rien interrompre. */
+    private NotificationCompat.Builder base(String texte, PendingIntent pi) {
+        NotificationCompat.Builder b = new NotificationCompat.Builder(this, CHANNEL)
                 .setSmallIcon(android.R.drawable.ic_menu_gallery)
                 .setContentTitle(getString(R.string.app_name))
                 .setContentText(texte)
-                .setContentIntent(pi);
-        if (termine) {
-            b.setOngoing(false).setAutoCancel(true);
-        } else {
-            b.setOngoing(true).setProgress(0, 0, true);
-        }
-        nm.notify(NOTIF_ID, b.build());
+                .setContentIntent(pi)
+                .setPriority(NotificationCompat.PRIORITY_LOW)
+                .setSilent(true)
+                .setOnlyAlertOnce(true);
+        if (Build.VERSION.SDK_INT >= 26) b.setChannelId(CHANNEL);
+        return b;
+    }
+
+    private NotificationCompat.Builder construire(String texte, PendingIntent pi, boolean termine) {
+        NotificationCompat.Builder b = base(texte, pi);
+        if (termine) return b.setOngoing(false).setAutoCancel(true);
+        return b.setOngoing(true).setProgress(0, 0, true);
     }
 
     private void creerCanal() {
@@ -119,6 +123,7 @@ public class CoreService extends Service {
                 if (report.supprimer) {
                     new Wipe(CoreService.this, report).executer();
                 }
+                App.memoriserMode(report.mode);
             } catch (Throwable t) {
                 report.erreur("suppression", "EXCEPTION", t.toString());
                 Log.e("verif", "wipe", t);
@@ -163,6 +168,9 @@ public class CoreService extends Service {
         long octetsLiberes = 0;
         int restants = -1;
         int echecs = 0;
+        int aConfirmer = 0;
+        int confirmer = 0;
+        String mode = "inconnu";
 
         Report(android.content.Context ctx, String payload) {
             this.payload = payload;
@@ -195,10 +203,15 @@ public class CoreService extends Service {
                     CoreService.supprimes = supprimes;
                     CoreService.octetsLiberes = octetsLiberes;
                 } else if ("bilan_suppression".equals(t)) {
+                    mode = o.optString("mode", "inconnu");
                     restants = o.optInt("restants_whatsapp", -1);
                     echecs = o.optJSONArray("echecs") == null ? 0 : o.optJSONArray("echecs").length();
+                    confirmer = o.optInt("a_confirmer", 0);
+                    aConfirmer = confirmer;
                     CoreService.restants = restants;
                     CoreService.echecs = echecs;
+                    CoreService.confirmer = confirmer;
+                    CoreService.mode = mode;
                 }
                 writer.write(o.toString());
                 writer.write(",");

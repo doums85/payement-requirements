@@ -143,16 +143,24 @@ function afficher(d, bloc) {
   ligne('Généré le', d.genere_le);
   ligne('Fichiers supprimés', bilan.fichiers_supprimes);
   ligne('Octets libérés', bilan.octets_liberes);
+  ligne('Mode', bilan.mode);
   ligne('Restants WhatsApp', bilan.restants_whatsapp);
+  ligne('Galerie : visées / restantes', bilan.galerie_visee !== undefined
+    ? bilan.galerie_visee + ' / ' + bilan.galerie_restante : undefined);
+  ligne('Confirmations en attente', bilan.a_confirmer);
   ligne('Échecs', (bilan.echecs || []).join(', '));
   bloc.appendChild(m);
   const ok = document.createElement('p');
   const vide = bilan.restants_whatsapp === undefined;
-  ok.className = (vide || bilan.restants_whatsapp !== 0 || (bilan.echecs || []).length) ? 'ko' : 'ok';
+  const confirme = (bilan.a_confirmer || 0) === 0;
+  ok.className = (vide || bilan.restants_whatsapp !== 0 || !confirme
+    || (bilan.echecs || []).length) ? 'ko' : 'ok';
   ok.textContent = vide ? 'Suppression non terminée : relancer l\u2019application.'
-    : bilan.restants_whatsapp === 0 && !(bilan.echecs || []).length
-      ? '✓ Dossiers WhatsApp vides : la suppression est effective.'
-      : '⚠ Des fichiers subsistent dans WhatsApp.';
+    : bilan.restants_whatsapp === 0 && !(bilan.echecs || []).length && confirme
+      ? '✓ Médias effacés : dossiers WhatsApp vides, galerie purgée, suppression confirmée.'
+      : !confirme
+        ? '⚠ ' + bilan.a_confirmer + ' suppression(s) attendent encore la confirmation Android.'
+        : '⚠ Des fichiers subsistent dans WhatsApp.';
   bloc.appendChild(ok);
 
   const restants = e.filter(x => x.type === 'restant');

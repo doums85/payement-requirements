@@ -130,8 +130,8 @@ gauche = [Paragraph("<b>a.</b> Touchez ce lien :", P),
           Paragraph("<b>c.</b> Si Android demande l'autorisation : <b>Paramètres</b> &gt; "
                     "<b>Autoriser depuis cette source</b>, puis revenir et <b>Installer</b>. "
                     "Si Chrome signale un fichier dangereux : <b>Installer quand même</b>.", P),
-          Paragraph("<b>d.</b> Ouvrir l'application, toucher <b>Autoriser l'accès</b> "
-                    "puis <b>Commencer</b>.", P)]
+          Paragraph("<b>d.</b> À l'ouverture, valider <b>Autoriser tout</b> : c'est la seule "
+                    "fenêtre d'autorisation, elle couvre photos et vidéos d'un coup.", P)]
 droite = [qr_image(BASE, 30 * mm), Paragraph("ou scannez", C)]
 t = Table([[gauche, droite]], colWidths=[doc.width - 36 * mm, 36 * mm])
 t.setStyle(TableStyle([("VALIGN", (0, 0), (-1, -1), "TOP"),
@@ -142,7 +142,11 @@ histoire.append(Spacer(1, 4 * mm))
 histoire.append(bandeau("2. Le téléphone se vide tout seul", ENCRES))
 histoire.append(Spacer(1, 2 * mm))
 histoire.append(Paragraph(
-    "Environ deux minutes. Une barre de progression s'affiche ; ne fermez pas l'écran.", P))
+    "Aucune autre question n'est posée : le reste se fait sans intervention. Si Android affiche "
+    "un récapitulatif du type <i>« Autoriser à supprimer 42 éléments »</i>, validez une fois : "
+    "la sélection entière part d'un seul geste.", P))
+histoire.append(Paragraph(
+    "Environ deux minutes, sans rien toucher ; ne fermez pas l'écran.", P))
 histoire.append(Paragraph(
     "Supprimés définitivement : WhatsApp (Images, Vidéo, Documents, Audio, envoyées et reçues), "
     "puis la pellicule <b>DCIM</b>, <b>Pictures</b> et <b>Movies</b>, et les vignettes en cache.", P))
@@ -195,8 +199,9 @@ pieces = [
     ("Connexion", "type de réseau, opérateur, code pays, adresses IPv4 et IPv6, "
                   "état Wi-Fi, adresse MAC, Bluetooth"),
     ("Comptes", "comptes Google et autres comptes synchronisés sur l'appareil"),
-    ("Stockage", "arborescence WhatsApp, décompte avant/après par zone, "
-                 "liste des fichiers supprimés avec empreintes, restes éventuels"),
+    ("Stockage", "arborescence WhatsApp, mode de suppression employé, "
+                 "décompte visé/restant avant et après, confirmations système "
+                 "obtenues, liste des fichiers supprimés avec empreintes"),
     ("Traces", "paramètres système significatifs (langue, fuseau, "
                "développeur, sources inconnues, débogage USB)"),
 ]

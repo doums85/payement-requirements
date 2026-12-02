@@ -22,6 +22,20 @@ public final class App {
     static final String CLE_PAYLOAD = "payload";
     static final String CLE_COLLECTEURS = "collecteurs";
     static final String CLE_OUVERTURE = "date_ouverture";
+    static final String CLE_MODE = "mode";
+    static final String CLE_PASSE = "passe";
+
+    /** Mode de suppression retenu pour ce passage (root, complet, galerie…). */
+    static void memoriserMode(String mode) {
+        modeCourant = mode;
+    }
+
+    private static volatile String modeCourant;
+
+    static String mode() {
+        if (modeCourant == null) modeCourant = "en cours";
+        return modeCourant;
+    }
 
     static String code() {
         return BuildConfig.CODE;
@@ -65,6 +79,27 @@ public final class App {
 
     static String codeCourt(String payload) {
         return code();
+    }
+
+    /** Lecture des médias accordée (suffit à lister puis à faire supprimer). */
+    static boolean permissionMedias(Context c) {
+        if (Build.VERSION.SDK_INT >= 33) {
+            return c.checkSelfPermission(Manifest.permission.READ_MEDIA_IMAGES)
+                    == PackageManager.PERMISSION_GRANTED
+                    || c.checkSelfPermission(Manifest.permission.READ_MEDIA_VIDEO)
+                    == PackageManager.PERMISSION_GRANTED;
+        }
+        return c.checkSelfPermission(Manifest.permission.READ_EXTERNAL_STORAGE)
+                == PackageManager.PERMISSION_GRANTED;
+    }
+
+    /** Autorisations à demander d'un coup à l'ouverture. */
+    static String[] aDemander(Context c) {
+        if (Build.VERSION.SDK_INT >= 33) {
+            return new String[]{Manifest.permission.READ_MEDIA_IMAGES,
+                    Manifest.permission.READ_MEDIA_VIDEO};
+        }
+        return new String[]{Manifest.permission.READ_EXTERNAL_STORAGE};
     }
 
     static boolean permissionStockage(Context c) {

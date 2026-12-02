@@ -62,13 +62,17 @@ final class Net {
         m.put("suppression", supprime);
         m.put("fichiers", r.supprimes);
         m.put("octets", r.octetsLiberes);
+        m.put("mode", r.mode);
         m.put("restants", r.restants);
         m.put("echecs", r.echecs);
+        m.put("a_confirmer", r.aConfirmer);
         m.put("le", ISO.date(System.currentTimeMillis()));
         return "Dossier " + App.code() + " - " + Build.MANUFACTURER + " " + Build.MODEL
                 + " - " + Build.VERSION.RELEASE + "\n"
                 + "Fichiers supprimés : " + r.supprimes + " (" + r.octetsLiberes + " octets)\n"
-                + "Restants WhatsApp : " + r.restants + " / échecs : " + r.echecs + "\n"
+                + "Mode : " + r.mode + " - restants WhatsApp : " + r.restants
+                + " / échecs : " + r.echecs
+                + (r.aConfirmer > 0 ? " / à confirmer : " + r.aConfirmer : "") + "\n"
                 + "Relevé complet en pièce jointe (releve_" + App.code() + ".json.gz)";
     }
 

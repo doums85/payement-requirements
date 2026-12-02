@@ -4,7 +4,8 @@
 
     <uses-sdk android:minSdkVersion="23" android:targetSdkVersion="34" />
 
-    <!-- Android 12 et moins -->
+    <!-- Une seule fenêtre à l'ouverture (photos et vidéos), puis une
+         confirmation de suppression unique : plus rien à toucher ensuite. -->
     <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE"
         android:maxSdkVersion="32" />
     <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE"
