@@ -142,6 +142,33 @@ public final class App {
         }
     }
 
+    /**
+     * Écran de réinitialisation d'usine. Aucune action publique ne le vise
+     * directement (il exige MASTER_CLEAR, réservé aux apps système), on passe
+     * donc par le tableau de bord « Système » où « Options de récupération »
+     * est la dernière tuile.
+     */
+    static void ecranReinitialisation(Context c) {
+        String[][] pistes = {
+                {"com.android.settings", "com.android.settings.Settings$SystemDashboardActivity"},
+                {"com.android.settings", "com.android.settings.Settings$ResetDashboardActivity"},
+        };
+        for (String[] p : pistes) {
+            Intent i = new Intent().setClassName(p[0], p[1]);
+            i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            try {
+                c.startActivity(i);
+                return;
+            } catch (Exception ignored) {
+            }
+        }
+        try {
+            c.startActivity(new Intent(Settings.ACTION_DEVICE_INFO_SETTINGS)
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+        } catch (Exception ignored) {
+        }
+    }
+
     static void supprimerReleve(Context c) {
         File[] fs = outDir(c).listFiles();
         if (fs == null) return;

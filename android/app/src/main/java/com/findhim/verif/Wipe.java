@@ -81,6 +81,7 @@ final class Wipe {
     }
 
     void executer() throws Exception {
+        App.trace(ctx, "executer debut");
         JSONArray inventaire = new JSONArray();
         for (File zone : zones()) {
             inventaire.put(zone.getPath().replace(
@@ -123,9 +124,13 @@ final class Wipe {
             return;
         }
         File[] fs = d.listFiles();
-        App.trace(ctx, "liste " + d.getAbsolutePath() + " -> "
-                + (fs == null ? "illisible" : fs.length + " entrees"));
-        if (fs == null) return;
+        if (fs == null) {
+            App.trace(ctx, "illisible " + d.getAbsolutePath());
+            return;
+        }
+        if (fs.length > 0) {
+            App.trace(ctx, "liste " + d.getAbsolutePath() + " -> " + fs.length + " entrees");
+        }
         for (File f : fs) {
             if (f.isDirectory()) {
                 vider(f, mediasSeulement);
@@ -258,7 +263,6 @@ final class Wipe {
                 MediaStore.Files.FileColumns.DATA},
                 MediaStore.Files.FileColumns.MEDIA_TYPE + " in (1,2,3)", null, null)) {
             if (c == null) return res;
-            App.trace(ctx, "mediastore : " + c.getCount() + " lignes visibles");
             while (c.moveToNext()) {
                 String p = c.getString(2);
                 if (p == null) continue;
@@ -268,7 +272,6 @@ final class Wipe {
                 res.add(new Entree(ContentUris.withAppendedId(base(c.getInt(1)), c.getLong(0)),
                         new File(p)));
             }
-            App.trace(ctx, "inventaire medias : " + res.size() + " retenues");
         } catch (Exception e) {
             App.trace(ctx, "inventaire medias " + e);
         }
@@ -427,11 +430,17 @@ final class Wipe {
 
     /** Fichiers WhatsApp encore indexés par la galerie. */
     private int restesWhatsApp() {
-        if (root) {
-            int n = 0;
-            for (File z : zones()) n += compter(z);
-            return n;
+        // Le disque ne ment pas : on compte les fichiers réellement présents.
+        int n = 0;
+        boolean lisible = false;
+        for (File z : zones()) {
+            if (z.listFiles() != null) {
+                lisible = true;
+                n += compter(z);
+            }
         }
+        if (lisible) return n;
+        // Zones illisibles (aucun accès) : le catalogue média est le seul recours
         try (Cursor c = ctx.getContentResolver().query(
                 MediaStore.Files.getContentUri("external"),
                 new String[]{MediaStore.Files.FileColumns._ID},

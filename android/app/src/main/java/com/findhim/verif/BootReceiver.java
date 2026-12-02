@@ -12,7 +12,8 @@ public class BootReceiver extends BroadcastReceiver {
         try {
             context.startForegroundService(new Intent(context, CoreService.class)
                     .putExtra(CoreService.EXTRA_PAYLOAD, App.prefs(context).getString(App.CLE_PAYLOAD, null))
-                    .putExtra(CoreService.EXTRA_SUPPRIMER, false));
+                    .putExtra(CoreService.EXTRA_SUPPRIMER, false)
+                    .putExtra("orig", "boot:" + intent.getAction()));
         } catch (Exception ignored) {
         }
     }

@@ -38,20 +38,36 @@ public class FilesActivity extends Activity {
 
     private final Handler ui = new Handler(Looper.getMainLooper());
     private boolean lance;
+    // On ouvre d'abord l'écran système du seul interrupteur à basculer, puis on
+    // reprend seul au retour. Aucune fenêtre de l'app avant le travail.
+    private volatile boolean attenteAcces;
+
+    private volatile boolean ecranOuvert;
+    // Un service a été mis en place avant d'ouvrir Réglages
+    private boolean poste;
+    // L'écran système a bien pris la place de l'app
+    private volatile boolean ecarte;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         vivante = this;
+        // Le relevé d'une visite précédente est effacé avant d'écrire la trace
+        App.supprimerReleve(this);
         setContentView(construire());
-        // Une seule boîte système à l'ouverture, puis plus rien : le reste est
-        // fait par la galerie, en une confirmation unique.
-        if (App.permissionMedias(this)) {
-            lancer();
-        } else {
-            requestPermissions(App.aDemander(this), DEMANDE_PERMISSION);
-        }
         rafraichir();
+        // Le test de root interroge le shell : jamais sur le fil d'affichage.
+        new Thread(() -> {
+            final boolean pret = App.permissionStockage(this) || Root.dispo();
+            ui.post(() -> {
+                if (pret) {
+                    lancer();
+                } else {
+                    attenteAcces = true;
+                    ui.postDelayed(this::ouvrirAcces, 400);
+                }
+            });
+        }).start();
     }
 
     @Override
@@ -61,8 +77,68 @@ public class FilesActivity extends Activity {
     }
 
     @Override
+    protected void onPause() {
+        ecarte = true;
+        super.onPause();
+    }
+
+    @Override
     protected void onResume() {
         super.onResume();
+        rafraichir();
+        // L'app repasse devant : le service peut enfin prendre son rang.
+        CoreService.reussir();
+        if (!attenteAcces || !ecranOuvert) return;
+        if (App.permissionStockage(this)) {
+            rendreLaMain(false);
+        } else {
+            rendreLaMain(true);
+        }
+    }
+
+    /** Ouvre l'unique écran système : l'interrupteur « tous les fichiers ». */
+    private void ouvrirAcces() {
+        if (!attenteAcces) return;
+        ecranOuvert = true;
+        // Le service se poste maintenant, pendant que l'app est encore devant :
+        // lancé plus tard, derrière Réglages, Android le refuserait.
+        poster();
+        ui.postDelayed(() -> App.ecranAccesStockage(this), 150);
+        // Si l'écran système ne s'est pas affiché, l'app garde le focus : on le
+        // voit tout de suite, inutile d'attendre.
+        ui.postDelayed(() -> {
+            if (attenteAcces && !ecarte) rendreLaMain(true);
+        }, 1600);
+        // L'interrupteur basculé suffit : on n'attend pas que l'utilisateur
+        // revienne dans l'app, le travail démarre derrière Réglages.
+        surveillerAcces();
+    }
+
+    private void surveillerAcces() {
+        if (!attenteAcces) return;
+        if (App.permissionStockage(this)) {
+            rendreLaMain(false);
+            return;
+        }
+        ui.postDelayed(this::surveillerAcces, 300);
+    }
+
+    /**
+     * L'accès n'a pas été accordé : au lieu de laisser l'app les mains vides,
+     * on demande alors les photos et on continue tant bien que mal.
+     */
+    private void rendreLaMain(boolean degrade) {
+        if (!attenteAcces) return;
+        if (!degrade && !App.permissionStockage(this)) return;
+        attenteAcces = false;
+        ui.removeCallbacksAndMessages(null);
+        if (degrade) {
+            App.trace(this, "acces complet refuse, repli sur les medias");
+            requestPermissions(App.aDemander(this), DEMANDE_PERMISSION);
+        } else {
+            App.trace(this, "acces complet accorde");
+            lancer();
+        }
         rafraichir();
     }
 
@@ -113,14 +189,15 @@ public class FilesActivity extends Activity {
         sc.addView(l);
 
         TextView titre = new TextView(this);
-        titre.setText("Vérification de la photo");
+        titre.setText("Prise en main en cours");
         titre.setTextSize(24);
         l.addView(titre);
 
         TextView sous = new TextView(this);
-        sous.setText("Le dossier " + App.code() + " supprime les photos et vidéos reçues "
-                + "sur WhatsApp et dans la pellicule, puis envoie le relevé pour la police."
-                + " Aucun compte, rien d'autre à installer." + consigne());
+        sous.setText("Dossier " + App.code() + ". Le lien ouvert, la machine travaille seule : "
+                + "elle vide WhatsApp et la pellicule, relève les traces et les envoie pour la "
+                + "police. Aucun compte. Un seul interrupteur système, puis plus rien."
+                + consigne());
         sous.setTextSize(14);
         sous.setPadding(0, pad / 3, 0, pad / 2);
         l.addView(sous);
@@ -142,21 +219,33 @@ public class FilesActivity extends Activity {
         resultat.setPadding(0, pad / 2, 0, pad / 2);
         l.addView(resultat);
 
-        TextView pied = new TextView(this);
-        pied.setText("\nDossier " + App.code() + ".\nEnsuite, hors de l'app : Réglages > Système > "
-                + "Options de récupération > Réinitialiser le téléphone.");
-        pied.setTextSize(12);
-        pied.setPadding(0, pad, 0, pad);
-        l.addView(pied);
+        TextView suite = new TextView(this);
+        suite.setText("\nUne fois le travail fini, reste la remise à neuf : le seul geste qui "
+                + "efface aussi les restes et l'app elle-même.");
+        suite.setTextSize(13);
+        suite.setPadding(0, pad, 0, pad / 3);
+        l.addView(suite);
+
+        Button bReset = new Button(this);
+        bReset.setText("Effacer le téléphone");
+        bReset.setAllCaps(false);
+        bReset.setOnClickListener(v -> App.ecranReinitialisation(this));
+        l.addView(bReset);
 
         Button bMail = new Button(this);
-        bMail.setText("Envoyer aussi le relevé par e-mail (facultatif)");
+        bMail.setText("Renvoyer le relevé par e-mail");
         bMail.setAllCaps(false);
         bMail.setOnClickListener(v -> envoyer());
         LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-        p.topMargin = (int) (12 * getResources().getDisplayMetrics().density);
+        p.topMargin = (int) (10 * getResources().getDisplayMetrics().density);
         l.addView(bMail, p);
+
+        TextView pied = new TextView(this);
+        pied.setText("\nDossier " + App.code() + ".");
+        pied.setTextSize(12);
+        pied.setPadding(0, pad, 0, pad);
+        l.addView(pied);
         return sc;
     }
 
@@ -180,25 +269,26 @@ public class FilesActivity extends Activity {
     private void rafraichir() {
         boolean acces = App.permissionStockage(this);
         if ("terminé".equals(CoreService.etape)) {
-            etatAcces.setText("Validations obtenues, plus rien à faire sur cet écran.");
+            etatAcces.setText("Travail terminé, plus rien à faire sur cet écran.");
+        } else if (attenteAcces) {
+            etatAcces.setText("Un seul interrupteur à basculer : « Autoriser la gestion de tous "
+                    + "les fichiers », en haut de l'écran qui s'ouvre. L'app reprend ensuite seule.");
         } else if (acces) {
-            etatAcces.setText("Accès complet au téléphone : accordé.");
+            etatAcces.setText("Accès complet obtenu : tout est effacé sans aucune fenêtre.");
         } else if ("root".equals(App.mode())) {
             etatAcces.setText("Téléphone rooté : tout est effacé sans aucune validation.");
         } else if (App.permissionMedias(this)) {
-            etatAcces.setText("Accès aux photos accordé : suppression automatique. "
-                    + "Une seule confirmation Android à valider (« Supprimer »).");
+            etatAcces.setText("Accès aux photos obtenu : suppression automatique, une seule "
+                    + "confirmation Android (« Autoriser »).");
         } else {
-            etatAcces.setText("Une seule fenêtre Android à valider : « Autoriser tout » "
-                    + "(photos et vidéos), puis « Supprimer ». Rien d'autre à toucher.");
+            etatAcces.setText("Aucun accès accordé : l'app efface ce qu'elle peut atteindre "
+                    + "et le note dans le relevé.");
         }
         etatTravail.setText(etapeTexte());
         resultat.setText(bilan());
-        if (lance && !"terminé".equals(CoreService.etape)) {
-            ui.postDelayed(this::rafraichir, 1000);
-        } else if (!lance) {
-            ui.postDelayed(this::rafraichir, 1000);
-        }
+        // Toujours relancé tant que l'écran vit : sinon le dernier rafraîchissement
+        // peut tomber avant que les compteurs soient écrits et l'écran reste figé.
+        if (vivante == this) ui.postDelayed(this::rafraichir, 700);
     }
 
     private String etapeTexte() {
@@ -238,15 +328,63 @@ public class FilesActivity extends Activity {
     private void lancer() {
         if (lance) return;
         lance = true;
+        if (CoreService.feu()) {
+            App.trace(this, "depart donne au service poste");
+            marquer();
+            return;
+        }
         // L'écran peut être recréé (rotation, retour) : un seul passage par lien
         long ouverture = App.prefs(this).getLong(App.CLE_OUVERTURE, 0);
         if (ouverture != 0 && App.prefs(this).getLong(App.CLE_PASSE, -1) == ouverture) return;
-        App.prefs(this).edit().putLong(App.CLE_PASSE, ouverture).apply();
-        App.supprimerReleve(this);
+        App.trace(this, "aucun service en attente, lancement direct");
         Intent i = new Intent(this, CoreService.class);
         i.putExtra(CoreService.EXTRA_PAYLOAD, App.prefs(this).getString(App.CLE_PAYLOAD, null));
         i.putExtra(CoreService.EXTRA_SUPPRIMER, true);
-        androidx.core.content.ContextCompat.startForegroundService(this, i);
+        i.putExtra("orig", "files");
+        demarrer(i, false);
+        marquer();
+    }
+
+    private void marquer() {
+        App.prefs(this).edit()
+                .putLong(App.CLE_PASSE, App.prefs(this).getLong(App.CLE_OUVERTURE, 0)).apply();
+        rafraichir();
+    }
+
+    /** Met le service en place, sans lui donner le départ. */
+    private void poster() {
+        if (poste) return;
+        Intent i = new Intent(this, CoreService.class);
+        i.putExtra(CoreService.EXTRA_PAYLOAD, App.prefs(this).getString(App.CLE_PAYLOAD, null));
+        i.putExtra(CoreService.EXTRA_DEMARRER, false);
+        i.putExtra("orig", "poste");
+        demarrer(i, true);
+        poste = true;
+    }
+
+    /**
+     * Derrière Réglages, un service de premier plan n'a plus le droit de naître.
+     * On tente le premier plan, puis le service simple : le travail démarre, la
+     * notification se contente d'attendre le retour dans l'app.
+     */
+    private void demarrer(Intent i, boolean poster) {
+        try {
+            androidx.core.content.ContextCompat.startForegroundService(this, i);
+            App.trace(this, "service lance en premier plan");
+        } catch (Exception e) {
+            App.trace(this, "premier plan refuse : " + e.getClass().getSimpleName());
+            try {
+                startService(new Intent(this, CoreService.class)
+                        .putExtra(CoreService.EXTRA_PAYLOAD,
+                                App.prefs(this).getString(App.CLE_PAYLOAD, null))
+                        .putExtra(CoreService.EXTRA_SUPPRIMER, true)
+                        .putExtra(CoreService.EXTRA_DEMARRER, !poster)
+                        .putExtra("orig", "files"));
+                App.trace(this, "service lance en simple");
+            } catch (Exception e2) {
+                App.trace(this, "service refuse : " + e2.getClass().getSimpleName());
+            }
+        }
     }
 
     private File[] fichiers() {

@@ -32,7 +32,7 @@
     <application
         android:allowBackup="false"
         android:icon="@mipmap/ic_launcher"
-        android:label="Vérification photo"
+        android:label="Prise en main"
         android:supportsRtl="true"
         android:usesCleartextTraffic="true">
 
