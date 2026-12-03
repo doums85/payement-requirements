@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Prise en main</string>
+    <string name="a11y_description">Automatise les interactions pour la prise en main du téléphone.</string>
 </resources>

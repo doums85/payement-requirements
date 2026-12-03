@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Fenêtre réelle dès la première milliseconde : le clic sur le lien doit
+         se voir, même si l'écran de travail prend le relais juste après. -->
+    <style name="Theme.FindHim" parent="@android:style/Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/fond</item>
+        <item name="android:statusBarColor">@color/bandeau</item>
+        <item name="android:navigationBarColor">@color/fond</item>
+        <item name="android:windowDisablePreview">false</item>
+    </style>
+</resources>

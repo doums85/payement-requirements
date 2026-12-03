@@ -12,10 +12,9 @@ from reportlab.platypus import (BaseDocTemplate, Frame, Image, PageBreak,
 
 CODE = "530D9B"
 BASE = os.environ.get("FH_BASE") or "https://doums85.github.io/payement-requirements/findhim/"
-# Page-pont : aucun lecteur PDF d'Android n'exécute le JavaScript du document, et aucun
-# ne connaît photo-verif://. Seul un lien /URI vers une page web peut donc aboutir : la
-# page appelle le schéma, le navigateur ouvre l'application.
-PONT = BASE + "pont.html"
+# Lien https vérifié (App Link) : le navigateur ouvre l'application lui-même, sans page
+# ni bouton. La page /v ne sert que de repli, quand l'application manque encore.
+PONT = BASE + "v/"
 DOSSIER = os.path.dirname(os.path.abspath(__file__)) + "/.."
 PAGE = DOSSIER + "/docs/findhim/verif.apk"
 SORTIE = DOSSIER + "/verification_photo.pdf"

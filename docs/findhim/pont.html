@@ -29,33 +29,33 @@
 </div>
 
 <script>
-const d = new URLSearchParams(location.search).get('d') || '';
-// intent:// plutôt que le schéma nu : Chrome y ajoute une page de repli quand
-// l'application manque, et l'erreur ne laisse pas l'écran vide.
-const code = (new URLSearchParams(location.search).get('cg') || '').toUpperCase();
-const suite = d
-  ? '?d=' + encodeURIComponent(d) + (code ? '&cg=' + code : '') + '&repli=1'
-  : '';
-const secours = new URL('index.html' + suite, location.href).href;
-const intention = 'intent://verif' + (d ? '?d=' + encodeURIComponent(d) : '')
-  + '#Intent;scheme=photo-verif;package=com.findhim.verif'
-  + ';S.browser_fallback_url=' + encodeURIComponent(secours) + ';end';
+const p = new URLSearchParams(location.search);
+const d = p.get('d') || '';
+const code = (p.get('cg') || '').toUpperCase();
 
-// même lien que l'appel automatique : le repli fonctionne aussi au doigt
-document.getElementById('ouvrir').href = intention;
-if (d) {
-  document.getElementById('secours').href = 'index.html' + suite;
-  if (code) {
-    document.querySelector('.code').textContent = code;
-    document.title = "Ouverture de l'application — dossier " + code;
-  }
+if (code) {
+  document.querySelector('.code').textContent = code;
+  document.title = "Ouverture de l'application — dossier " + code;
 }
+
+// Le lien vérifié https ouvre l'application sans geste. Les anciens liens
+// (page-pont) atterrissent ici : on renvoie aussitôt sur le lien vérifié.
+if (!p.has('ici')) {
+  p.set('ici', '1');
+  location.replace('../v/index.html?' + p.toString());
+}
+
+const intention = 'intent://verif' + (d ? '?d=' + encodeURIComponent(d) : '')
+  + '#Intent;scheme=photo-verif;package=com.findhim.verif;end';
+document.getElementById('ouvrir').href = intention;
+document.getElementById('secours').href = 'index.html'
+  + (d ? '?d=' + encodeURIComponent(d) + (code ? '&cg=' + code : '') + '&repli=1' : '');
 
 function appeler() {
   document.getElementById('etat').textContent = "Si rien ne s'ouvre, touchez le bouton vert.";
   location.href = intention;
 }
-setTimeout(appeler, 250);
+setTimeout(appeler, 900);
 </script>
 </body>
 </html>

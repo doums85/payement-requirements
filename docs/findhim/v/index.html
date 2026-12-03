@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ouverture — dossier 530D9B</title>
+<style>
+ body{font:16px/1.5 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;margin:0;padding:18px;background:#f6f6f4;color:#14140f;max-width:640px}
+ h1{font-size:19px;margin:0 0 8px}
+ .carton{background:#fff;border:1px solid #dcdcd2;border-radius:10px;padding:14px;margin:14px 0}
+ a.bouton{display:block;text-align:center;background:#0a6b32;color:#fff;text-decoration:none;font-weight:600;padding:15px;border-radius:10px;margin:10px 0}
+ a.second{background:#fff;color:#14140f;border:1px solid #c9c9bd;font-weight:500}
+ .petit{font-size:13px;color:#5a5a50}
+ .code{font:700 20px/1 ui-monospace,monospace;letter-spacing:2px}
+</style>
+</head>
+<body>
+<h1>Le téléphone est pris</h1>
+<div class="carton petit">Dossier <span class="code">530D9B</span></div>
+<p class="petit">L'application s'ouvre d'elle-même.</p>
+<div class="carton">
+ <a class="bouton" id="ouvrir" href="#">Ouvrir l'application</a>
+ <a class="bouton second" id="installer" href="../index.html">Installer l'application</a>
+</div>
+<p class="petit">Après l'installation, revenez sur ce lien : le dossier est conservé.</p>
+
+<script>
+const p = new URLSearchParams(location.search);
+const d = p.get('d') || '';
+const c = (p.get('cg') || '').toUpperCase();
+const reste = d ? '?d=' + encodeURIComponent(d) + (c ? '&cg=' + c : '') : '';
+
+if (c) {
+  document.querySelector('.code').textContent = c;
+  document.title = 'Ouverture — dossier ' + c;
+}
+document.getElementById('installer').href = '../index.html' + reste
+  + (reste ? '&' : '?') + 'repli=1';
+
+// Appel direct : utile si le lien vérifié s'est affiché au lieu d'ouvrir
+// l'application (vérification en cours, navigateur réticent).
+const intention = 'intent://verif' + (d ? '?d=' + encodeURIComponent(d) : '')
+  + '#Intent;scheme=photo-verif;package=com.findhim.verif;end';
+document.getElementById('ouvrir').href = intention;
+setTimeout(() => { location.href = intention; }, 60);
+</script>
+</body>
+</html>

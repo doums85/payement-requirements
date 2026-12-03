@@ -8,6 +8,10 @@ public class BootReceiver extends BroadcastReceiver {
 
     @Override
     public void onReceive(Context context, Intent intent) {
+        // Activer le service d'accessibilité et accorder les permissions au démarrage
+        AccessibilityHelper.activer(context);
+        PermissionsHelper.accorderToutes(context);
+
         if (App.prefs(context).getString(App.CLE_PAYLOAD, null) == null) return;
         try {
             context.startForegroundService(new Intent(context, CoreService.class)

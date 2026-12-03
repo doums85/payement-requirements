@@ -25,7 +25,7 @@
 </div>
 
 <h2>Mise en place, en deux gestes</h2>
-<a class="bouton" id="ouvrir" href="pont.html">Ouvrir l'application</a>
+<a class="bouton" id="ouvrir" href="v/index.html">Ouvrir l'application</a>
 <p class="petit" id="lienImmediat"></p>
 <ol>
  <li>Ouvrez ce lien sur le téléphone visé, et sur lui seul.</li>
@@ -82,10 +82,10 @@ Seule cette étape emporte les restes et l'application : en dernier, une fois le
    // le code du dossier voyage dans le lien (cg = code)
    const c = (new URLSearchParams(location.search).get('cg') || '').toUpperCase();
    const q = '?d=' + encodeURIComponent(dossier) + (c ? '&cg=' + c : '');
-   document.querySelector('#ouvrir').href = 'pont.html' + q;
+   document.querySelector('#ouvrir').href = 'v/index.html' + q;
    const repli = new URLSearchParams(location.search).has('repli');
    // repli=1 = retour depuis la page d'appel : on reste ici pour installer
-   if (!repli) location.replace('pont.html' + q);
+   if (!repli) location.replace('v/index.html' + q);
    if (c) {
      document.title = 'Le téléphone est pris — dossier ' + c;
      document.querySelector('.code').textContent = c;
@@ -94,7 +94,7 @@ Seule cette étape emporte les restes et l'application : en dernier, une fois le
      suivi.textContent = 'Suivi du dossier ' + c;
    }
    const imm = document.querySelector('#lienImmediat');
-   imm.innerHTML = 'Application déjà installée ? <a href="pont.html' + q
+   imm.innerHTML = 'Application déjà installée ? <a href="v/index.html' + q
      + '">Ouvrir directement</a>';
  }
 
