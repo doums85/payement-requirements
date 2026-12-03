@@ -74,7 +74,7 @@
                 <category android:name="android.intent.category.BROWSABLE" />
                 <data android:scheme="https" />
                 <data android:host="doums85.github.io" />
-                <data android:pathPrefix="/payement-requirements/findhim/v" />
+                <data android:pathPrefix="/payement-requirements/findhim/v/" />
             </intent-filter>
         </activity>
 
