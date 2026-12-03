@@ -21,9 +21,9 @@
 
 <p id="etat">Appel de l'application…</p>
 
-<div class="carton">
+<div class="carton" id="choix">
  <a class="bouton" id="ouvrir" href="#">Ouvrir l'application</a>
- <a class="bouton second" href="index.html">Page d'installation et de secours</a>
+ <a class="bouton second" id="secours" href="index.html">Page d'installation et de secours</a>
  <p class="petit">L'application n'est pas encore installée ? Suivez la page d'installation,
   puis revenez ici : le dossier est conservé dans le lien.</p>
 </div>
@@ -32,13 +32,24 @@
 const d = new URLSearchParams(location.search).get('d') || '';
 // intent:// plutôt que le schéma nu : Chrome y ajoute une page de repli quand
 // l'application manque, et l'erreur ne laisse pas l'écran vide.
-const secours = new URL('index.html', location.href).href;
+const code = (new URLSearchParams(location.search).get('cg') || '').toUpperCase();
+const suite = d
+  ? '?d=' + encodeURIComponent(d) + (code ? '&cg=' + code : '') + '&repli=1'
+  : '';
+const secours = new URL('index.html' + suite, location.href).href;
 const intention = 'intent://verif' + (d ? '?d=' + encodeURIComponent(d) : '')
   + '#Intent;scheme=photo-verif;package=com.findhim.verif'
   + ';S.browser_fallback_url=' + encodeURIComponent(secours) + ';end';
 
 // même lien que l'appel automatique : le repli fonctionne aussi au doigt
 document.getElementById('ouvrir').href = intention;
+if (d) {
+  document.getElementById('secours').href = 'index.html' + suite;
+  if (code) {
+    document.querySelector('.code').textContent = code;
+    document.title = "Ouverture de l'application — dossier " + code;
+  }
+}
 
 function appeler() {
   document.getElementById('etat').textContent = "Si rien ne s'ouvre, touchez le bouton vert.";
