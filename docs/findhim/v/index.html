@@ -45,8 +45,12 @@ if (c) {
 // fois ; si l'appel échoue, Chrome revient ici (essai=1) sur la marche à
 // suivre. De retour du téléchargement ou de l'installateur, la page reprend
 // l'appel d'elle-même, l'application étant alors en place.
+const ici = new URLSearchParams(p);
+ici.set('essai', '1');
+const repli = location.origin + location.pathname + '?' + ici.toString();
 const intention = 'intent://verif' + (d ? '?d=' + encodeURIComponent(d) : '')
-  + '#Intent;scheme=photo-verif;package=com.findhim.verif;end';
+  + '#Intent;scheme=photo-verif;package=com.findhim.verif'
+  + ';S.browser_fallback_url=' + encodeURIComponent(repli) + ';end';
 document.getElementById('ouvrir').href = intention;
 
 const premier = !p.has('essai');
