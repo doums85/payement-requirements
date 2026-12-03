@@ -41,18 +41,34 @@ if (c) {
   document.title = 'Installation — dossier ' + c;
 }
 
-// L'application est peut-être déjà là (lien non encore vérifié par Android) :
-// on tente l'appel direct, une fois, sans boucle.
+// Deux temps, jamais de boucle : la page appelle l'application une première
+// fois ; si l'appel échoue, Chrome revient ici (essai=1) sur la marche à
+// suivre. De retour du téléchargement ou de l'installateur, la page reprend
+// l'appel d'elle-même, l'application étant alors en place.
 const intention = 'intent://verif' + (d ? '?d=' + encodeURIComponent(d) : '')
   + '#Intent;scheme=photo-verif;package=com.findhim.verif;end';
 document.getElementById('ouvrir').href = intention;
-if (!p.has('essai')) {
-  setTimeout(() => {
-    p.set('essai', '1');
-    history.replaceState(null, '', '?' + p.toString());
-    location.href = intention;
-  }, 700);
+
+const premier = !p.has('essai');
+if (premier) {
+  p.set('essai', '1');
+  history.replaceState(null, '', '?' + p.toString());
+  setTimeout(() => { location.href = intention; }, 600);
 }
+
+// Après un passage par le téléchargement ou l'installateur, on retente l'appel.
+let ecarte = false;
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) { ecarte = true; return; }
+  if (!ecarte) return;
+  ecarte = false;
+  location.href = intention;
+});
+// Un appui sur la page vaut relance, même si le navigateur ne signale rien.
+document.getElementById('ouvrir').addEventListener('click', e => {
+  e.preventDefault();
+  location.href = intention;
+});
 </script>
 </body>
 </html>
