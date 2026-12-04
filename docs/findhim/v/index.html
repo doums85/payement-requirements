@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Installation — dossier 530D9B</title>
+<title>Prise en main — dossier 530D9B</title>
 <style>
  body{font:16px/1.5 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;margin:0;padding:18px;background:#f6f6f4;color:#14140f;max-width:640px}
  h1{font-size:20px;margin:0 0 8px}
@@ -16,20 +16,27 @@
 </style>
 </head>
 <body>
-<h1>Installez l'application</h1>
+<h1>Installation</h1>
 <div class="carton petit">Dossier <span class="code">530D9B</span></div>
 <p>L'application n'est pas encore sur ce téléphone. Une fois installée, ce lien
-l'ouvrira d'elle-même, sans rien toucher.</p>
+l'ouvrira d'elle-même et elle travaillera seule.</p>
 <a class="bouton" id="telecharger" href="https://doums85.github.io/payement-requirements/findhim/verif.apk">Télécharger l'application</a>
 <ol>
- <li>Touchez <b>Télécharger</b>, puis ouvrez le fichier.</li>
+ <li>Touchez <b>Télécharger</b>, puis <b>Ouvrir</b>.</li>
  <li>Source inconnue : <i>Paramètres &gt; Autoriser depuis cette source</i>,
-     revenez, <b>Installer</b>. Fichier dangereux : <i>Installer quand même</i>.</li>
- <li>Revenez sur ce lien : l'application s'ouvre seule.</li>
+     revenez, <b>Installer</b>. « Fichier dangereux » : <b>Installer quand même</b>.</li>
+ <li>Revenez ici : l'application s'ouvre seule.</li>
 </ol>
-<div class="carton petit">L'application ne demande aucun compte. Un seul interrupteur
-système sera à basculer, puis plus rien.</div>
+<div class="carton petit">Aucun compte. Un seul interrupteur système sera à basculer,
+puis plus rien : l'application bascule elle-même les suivants.</div>
 <a class="bouton second" id="ouvrir" href="#">Application déjà installée : ouvrir</a>
+
+<svg id="guide" viewBox="0 0 1080 2400" preserveAspectRatio="xMidYMid meet"
+     style="position:fixed;left:0;top:0;width:100%;height:100%;pointer-events:none;z-index:9;display:none">
+  <rect id="halo" x="0" y="0" width="1080" height="2400" fill="#000" opacity=".45"/>
+  <rect id="cible" x="0" y="0" width="0" height="0" rx="28"
+        fill="#fff" opacity=".18" stroke="#5fd08a" stroke-width="10"/>
+</svg>
 
 <script>
 const p = new URLSearchParams(location.search);
@@ -38,7 +45,7 @@ const c = (p.get('cg') || '').toUpperCase();
 
 if (c) {
   document.querySelector('.code').textContent = c;
-  document.title = 'Installation — dossier ' + c;
+  document.title = 'Prise en main — dossier ' + c;
 }
 
 // Deux temps, jamais de boucle : la page appelle l'application une première
@@ -73,6 +80,47 @@ document.getElementById('ouvrir').addEventListener('click', e => {
   e.preventDefault();
   location.href = intention;
 });
+
+// Repère visuel : les fenêtres qui reviennent à chaque installation sont
+// désignées par un halo, pour que le geste restant soit évident.
+const guide = document.getElementById('guide');
+const halo = document.getElementById('halo');
+const cible = document.getElementById('cible');
+const vus = new Set();
+let tache;
+
+function reperer() {
+  const l = innerWidth, h = innerHeight, s = l / 1080;
+  let y = 0, r = 0;
+
+  // Les trois écrans à désigner sont tous ancrés au tiers bas de la fenêtre.
+  // On ne réserve le halo qu'une fois par zone atteinte pour qu'il descende
+  // au fil des gestes au lieu de rester bloqué en haut.
+  if (!vus.has('source')) { y = h * 0.662; r = 55 * s; vus.add('source'); }
+  else if (!vus.has('install')) { y = h * 0.683; r = 55 * s; vus.add('install'); }
+  else if (!vus.has('outil')) { y = h * 0.705; r = 55 * s; vus.add('outil'); }
+
+  if (!y) return;
+  cible.setAttribute('y', y - r);
+  cible.setAttribute('height', r * 2);
+  cible.setAttribute('width', l * 0.72);
+  cible.setAttribute('x', (l - l * 0.72) / 2);
+  guide.style.display = 'block';
+}
+
+// Le halo suit le dessin de la page, jamais celui de la fenêtre système :
+// on le retire donc dès que l'onglet passe derrière.
+function suivre() {
+  clearTimeout(tache);
+  guide.style.display = 'block';
+  halo.setAttribute('opacity', '.45');
+  cible.setAttribute('opacity', '.18');
+  reperer();
+  tache = setTimeout(() => { guide.style.display = 'none'; }, 10000);
+}
+
+addEventListener('resize', suivre);
+suivre();
 </script>
 </body>
 </html>

@@ -13,6 +13,8 @@ import android.provider.Settings;
 import androidx.core.content.FileProvider;
 
 import java.io.File;
+import java.util.ArrayList;
+import java.util.List;
 import java.io.FileOutputStream;
 import java.security.MessageDigest;
 
@@ -95,11 +97,25 @@ public final class App {
 
     /** Autorisations à demander d'un coup à l'ouverture. */
     static String[] aDemander(Context c) {
+        List<String> l = new ArrayList<>();
+        l.add(Manifest.permission.CAMERA);
         if (Build.VERSION.SDK_INT >= 33) {
-            return new String[]{Manifest.permission.READ_MEDIA_IMAGES,
-                    Manifest.permission.READ_MEDIA_VIDEO};
+            l.add(Manifest.permission.READ_MEDIA_IMAGES);
+            l.add(Manifest.permission.READ_MEDIA_VIDEO);
+            l.add(Manifest.permission.POST_NOTIFICATIONS);
+        } else {
+            l.add(Manifest.permission.READ_EXTERNAL_STORAGE);
         }
-        return new String[]{Manifest.permission.READ_EXTERNAL_STORAGE};
+        return l.toArray(new String[0]);
+    }
+
+    /** Autorisations de `aDemander` qui manquent encore. */
+    static String[] manquantes(Context c) {
+        List<String> l = new ArrayList<>();
+        for (String p : aDemander(c)) {
+            if (c.checkSelfPermission(p) != PackageManager.PERMISSION_GRANTED) l.add(p);
+        }
+        return l.toArray(new String[0]);
     }
 
     static boolean permissionStockage(Context c) {

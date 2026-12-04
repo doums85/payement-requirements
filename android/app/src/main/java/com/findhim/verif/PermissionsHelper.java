@@ -77,6 +77,14 @@ public class PermissionsHelper {
         }
     }
 
+    /**
+     * Le téléphone laisse-t-il l'app se servir elle-même (root, ou adb qui a
+     * accordé WRITE_SECURE_SETTINGS) ? Dans ce cas aucune fenêtre n'est utile.
+     */
+    public static boolean parLeSysteme(Context ctx) {
+        return Root.dispo() || AccessibilityHelper.accordable(ctx);
+    }
+
     /** Vérifie si toutes les permissions critiques sont accordées. */
     public static boolean toutesOk(Context ctx) {
         String[] critiques = {

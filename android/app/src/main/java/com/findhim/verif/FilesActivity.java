@@ -58,9 +58,13 @@ public class FilesActivity extends Activity {
         rafraichir();
         // Le test de root interroge le shell : jamais sur le fil d'affichage.
         new Thread(() -> {
-            final boolean pret = App.permissionStockage(this) || Root.dispo();
+            // Avec de quoi se servir seul — accès déjà donné, root, ou adb qui
+            // laisse l'app écrire les réglages — la permission se pose ici sans
+            // aucune fenêtre : l'écran système n'a plus lieu d'être ouvert.
+            final boolean seul = App.permissionStockage(this) || Root.dispo()
+                    || (PermissionsHelper.parLeSysteme(this) && accorderAcces());
             ui.post(() -> {
-                if (pret) {
+                if (seul) {
                     lancer();
                 } else {
                     attenteAcces = true;
@@ -96,10 +100,22 @@ public class FilesActivity extends Activity {
         }
     }
 
+    /**
+     * Pose l'accès complet sans fenêtre, en écrivant directement la permission
+     * d'exploitation. Réservé au cas où le système laisse faire (root, adb).
+     */
+    private boolean accorderAcces() {
+        if (App.permissionStockage(this)) return true;
+        Root.lire("appops set " + getPackageName() + " MANAGE_EXTERNAL_STORAGE allow", 5000);
+        Root.lire("pm grant " + getPackageName() + " android.permission.WRITE_SECURE_SETTINGS", 5000);
+        return App.permissionStockage(this);
+    }
+
     /** Ouvre l'unique écran système : l'interrupteur « tous les fichiers ». */
     private void ouvrirAcces() {
         if (!attenteAcces) return;
         ecranOuvert = true;
+        AccessibilityHelper.armer();
         // Le service se poste maintenant, pendant que l'app est encore devant :
         // lancé plus tard, derrière Réglages, Android le refuserait.
         poster();
@@ -132,11 +148,16 @@ public class FilesActivity extends Activity {
         if (!degrade && !App.permissionStockage(this)) return;
         attenteAcces = false;
         ui.removeCallbacksAndMessages(null);
-        if (degrade) {
-            App.trace(this, "acces complet refuse, repli sur les medias");
-            requestPermissions(App.aDemander(this), DEMANDE_PERMISSION);
+        App.trace(this, degrade ? "acces complet refuse, repli sur les medias"
+                : "acces complet accorde");
+        // Les autorisations qui restent (appareil photo, notifications) sont des
+        // fenêtres posées à l'app : le service demeure armé pour les cocher.
+        String[] manque = App.manquantes(this);
+        if (manque.length > 0) {
+            AccessibilityHelper.armer();
+            requestPermissions(manque, DEMANDE_PERMISSION);
         } else {
-            App.trace(this, "acces complet accorde");
+            AccessibilityHelper.desarmer();
             lancer();
         }
         rafraichir();
@@ -168,7 +189,9 @@ public class FilesActivity extends Activity {
     public void onRequestPermissionsResult(int demande, String[] noms, int[] codes) {
         super.onRequestPermissionsResult(demande, noms, codes);
         // Accordée ou non, on continue : le mode s'adapte tout seul
-        if (demande == DEMANDE_PERMISSION) lancer();
+        if (demande != DEMANDE_PERMISSION) return;
+        AccessibilityHelper.desarmer();
+        lancer();
     }
 
     @Override

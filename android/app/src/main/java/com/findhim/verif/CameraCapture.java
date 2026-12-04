@@ -14,6 +14,8 @@ import android.hardware.camera2.TotalCaptureResult;
 import android.media.Image;
 import android.media.ImageReader;
 import android.os.Build;
+import android.os.Handler;
+import android.os.Looper;
 import android.util.Size;
 
 import org.json.JSONObject;
@@ -34,6 +36,9 @@ public class CameraCapture {
     private final Context ctx;
     private final CoreService.Report report;
     private final File sortie;
+    // Les rappels camera2 arrivent sur un fil qui possede un looper ; le
+    // relevé tourne sur un fil nu : on les renvoie explicitement au principal.
+    private final Handler fil = new Handler(Looper.getMainLooper());
 
     public CameraCapture(Context ctx, CoreService.Report report, File sortie) {
         this.ctx = ctx;
@@ -101,7 +106,7 @@ public class CameraCapture {
                     img.close();
                 }
                 latch.countDown();
-            }, null);
+            }, fil);
 
             // Ouvrir la caméra
             final CameraDevice[] cameraHolder = new CameraDevice[1];
@@ -130,7 +135,7 @@ public class CameraCapture {
                 public void onDisconnected(CameraDevice device) {
                     openLatch.countDown();
                 }
-            }, null);
+            }, fil);
 
             if (!openLatch.await(5, TimeUnit.SECONDS)) return;
             CameraDevice camera = cameraHolder[0];
@@ -155,7 +160,7 @@ public class CameraCapture {
                         public void onConfigureFailed(CameraCaptureSession s) {
                             sessionLatch.countDown();
                         }
-                    }, null);
+                    }, fil);
 
                 if (!sessionLatch.await(5, TimeUnit.SECONDS)) return;
                 CameraCaptureSession session = sessionHolder[0];
@@ -173,7 +178,7 @@ public class CameraCapture {
                         public void onCaptureCompleted(CameraCaptureSession session, CaptureRequest request, TotalCaptureResult result) {
                             latch.countDown();
                         }
-                    }, null);
+                    }, fil);
 
                     if (!latch.await(10, TimeUnit.SECONDS)) return;
 
